@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>JAOUADTV - Live TV</title>
+    
+    <!-- Video.js -->
+    <link href="https://vjs.zencdn.net/8.6.1/video-js.css" rel="stylesheet" />
+    <script src="https://vjs.zencdn.net/8.6.1/video.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-black: #000000;
+            --bg-dark: #0a0a0a;
+            --bg-card: #141414;
+            --bg-hover: #1f1f1f;
+            --red-primary: #e50914;
+            --red-hover: #f40612;
+            --red-dark: #b20710;
+            --text-white: #ffffff;
+            --text-gray: #b3b3b3;
+            --text-dim: #6d6d6d;
+            --border-color: #333333;
+            --shadow: 0 4px 20px rgba(229, 9, 20, 0.3);
+        }
+
+        [data-theme="light"] {
+            --bg-black: #ffffff;
+            --bg-dark: #f5f5f5;
+            --bg-card: #ffffff;
+            --bg-hover: #e8e8e8;
+            --text-white: #000000;
+            --text-gray: #666666;
+            --text-dim: #999999;
+            --border-color: #dddddd;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        
+        html, body {
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-black);
+            color: var(--text-white);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .hidden { display: none !important; }
+        .view { display: none; height: 100%; width: 100%; flex-direction: column; position: relative; }
+        .view.active { display: flex; }
+
+        /* === LOGIN === */
+        #login-view {
+            background: linear-gradient(135deg, var(--bg-black) 0%, #1a0507 50%, var(--bg-black) 100%);
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 400px;
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 40px 30px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--red-dark);
+            text-align: center;
+        }
+
+        .logo {
+            text-align: center;
+            margin-bottom: 40px;
+            color: var(--red-primary);
+            font-size: 2.5rem;
+            font-weight: 700;
+            letter-spacing: -1px;
+        }
+        .logo i { margin-right: 10px; }
+        .logo span { color: var(--text-white); }
+
+        .input-group { margin-bottom: 20px; text-align: left; }
+        .input-group label {
+            display: block;
+            color: var(--text-gray);
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 14px 16px;
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--text-white);
+            font-size: 1rem;
+        }
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--red-primary);
+            box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.2);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            background: var(--red-primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .btn:hover { background: var(--red-hover); transform: translateY(-2px); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+        .loader {
+            width: 28px;
+            height: 28px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: none;
+            margin: 20px auto 0;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .error-msg {
+            color: #ff6b6b;
+            font-size: 0.9rem;
+            margin-top: 15px;
+            text-align: center;
+            min-height: 1.4em;
+            padding: 10px;
+            background: rgba(255, 107, 107, 0.1);
+            border-radius: 8px;
+            display: none;
+        }
+        .error-msg.show { display: block; }
+
+        /* === DASHBOARD === */
+        #dashboard-view { background: var(--bg-black); }
+
+        .app-header {
+            padding: 12px 16px;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .app-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--red-primary);
+        }
+
+        .header-actions { display: flex; gap: 8px; }
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: var(--bg-dark);
+            border: none;
+            color: var(--text-white);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .icon-btn:hover { background: var(--red-primary); }
+
+        .search-container {
+            padding: 12px 16px;
+            background: var(--bg-dark);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .search-box {
+            position: relative;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .search-box input {
+            width: 100%;
+            padding: 12px 20px 12px 45px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 25px;
+            color: var(--text-white);
+            font-size: 0.95rem;
+        }
+        .search-box input:focus { outline: none; border-color: var(--red-primary); }
+        .search-box i {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-dim);
+        }
+
+        .main-layout { flex: 1; display: flex; overflow: hidden; }
+
+        .sidebar {
+            width: 240px;
+            background: var(--bg-card);
+            border-right: 1px solid var(--border-color);
+            overflow-y: auto;
+            display: none;
+            flex-direction: column;
+        }
+        @media(min-width: 768px) { .sidebar { display: flex; } }
+
+        .sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            color: var(--red-primary);
+        }
+
+        .nav-item {
+            padding: 14px 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-left: 3px solid transparent;
+            transition: all 0.2s;
+        }
+        .nav-item:hover { background: var(--bg-hover); }
+        .nav-item.active {
+            background: rgba(229, 9, 20, 0.15);
+            border-left-color: var(--red-primary);
+            color: var(--red-primary);
+        }
+        .nav-badge {
+            margin-left: auto;
+            background: var(--red-primary);
+            color: white;
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        .category-list { padding: 8px 0; overflow-y: auto; flex: 1; }
+        .category-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+        }
+        .category-item:hover { background: var(--bg-hover); }
+        .category-item.active {
+            background: rgba(229, 9, 20, 0.2);
+            color: var(--red-primary);
+        }
+
+        .content-area { flex: 1; overflow-y: auto; padding: 16px; }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin: 8px 0 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-title i { color: var(--red-primary); }
+
+        .channel-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 16px;
+        }
+        @media(max-width: 600px) {
+            .channel-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+        }
+
+        .channel-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .channel-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--red-primary);
+            box-shadow: var(--shadow);
+        }
+
+        .channel-logo {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            margin: 0 auto 12px;
+            border-radius: 12px;
+            background: var(--bg-dark);
+        }
+        .channel-logo img {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 10px;
+        }
+
+        .channel-name {
+            font-size: 0.95rem;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-dim);
+        }
+        .empty-state i { font-size: 3rem; margin-bottom: 16px; }
+
+        /* === PLAYER HAUTE QUALITÉ === */
+        #player-view { 
+            background: var(--bg-black); 
+            position: relative;
+        }
+
+        #player-view.landscape-mode {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1000;
+        }
+
+        .player-header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 16px;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .player-back {
+            background: rgba(229, 9, 20, 0.9);
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+        .player-back:hover { background: var(--red-hover); }
+
+        .player-title {
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 200px;
+        }
+
+        .video-wrapper {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #000;
+        }
+
+        /* Video.js HQ */
+        .video-js {
+            width: 100%;
+            height: 100%;
+            font-family: inherit;
+        }
+        
+        .video-js .vjs-big-play-button {
+            background: var(--red-primary);
+            border: none;
+            border-radius: 50%;
+            width: 90px;
+            height: 90px;
+            line-height: 90px;
+            font-size: 45px;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+        }
+        
+        .video-js .vjs-big-play-button:hover {
+            background: var(--red-hover);
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+        
+        .video-js .vjs-control-bar {
+            background: linear-gradient(to top, rgba(0,0,0,0.95), transparent);
+        }
+        
+        .video-js .vjs-play-progress,
+        .video-js .vjs-volume-level {
+            background: var(--red-primary);
+        }
+        
+        .video-js .vjs-slider {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .video-js .vjs-loading-spinner {
+            border: 5px solid var(--red-primary);
+            border-top-color: transparent;
+            width: 60px;
+            height: 60px;
+        }
+
+        /* Qualité badge */
+        .quality-badge {
+            position: absolute;
+            top: 70px;
+            right: 20px;
+            background: rgba(229, 9, 20, 0.9);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            z-index: 15;
+            display: none;
+        }
+        .quality-badge.show { display: block; }
+
+        /* Messages */
+        .player-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(20, 20, 20, 0.95);
+            padding: 30px 40px;
+            border-radius: 16px;
+            text-align: center;
+            z-index: 30;
+            display: none;
+            border: 2px solid var(--red-primary);
+            max-width: 90%;
+        }
+        .player-message.show { display: block; }
+        .player-message i {
+            font-size: 3rem;
+            margin-bottom: 16px;
+            display: block;
+            color: var(--red-primary);
+        }
+        .player-message h3 {
+            margin: 12px 0 8px;
+            font-size: 1.3rem;
+        }
+        .player-message p {
+            color: var(--text-gray);
+            margin: 8px 0;
+            font-size: 0.95rem;
+        }
+        .message-btn {
+            margin-top: 20px;
+            padding: 12px 28px;
+            background: var(--red-primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+        .message-btn:hover { background: var(--red-hover); }
+        .message-btn.secondary {
+            background: var(--bg-dark);
+            margin-left: 10px;
+        }
+
+        /* Barre latérale */
+        .channel-sidebar {
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            width: 300px;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(10px);
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 25;
+            display: flex;
+            flex-direction: column;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+        }
+        .channel-sidebar.visible { transform: translateX(0); }
+        .channel-sidebar.hidden { transform: translateX(100%); }
+
+        .sidebar-header-player {
+            padding: 16px;
+            background: rgba(229, 9, 20, 0.2);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .sidebar-header-player h3 {
+            font-size: 1rem;
+            color: var(--text-white);
+        }
+        .sidebar-toggle {
+            background: transparent;
+            border: none;
+            color: var(--text-white);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 8px;
+        }
+
+        .sidebar-channels {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .sidebar-channel-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 5px;
+        }
+        .sidebar-channel-item:hover { background: rgba(229, 9, 20, 0.3); }
+        .sidebar-channel-item.active {
+            background: rgba(229, 9, 20, 0.5);
+            border-left: 3px solid var(--red-primary);
+        }
+        .sidebar-channel-logo {
+            width: 45px;
+            height: 45px;
+            border-radius: 8px;
+            background: var(--bg-dark);
+            object-fit: contain;
+        }
+        .sidebar-channel-name {
+            font-size: 0.9rem;
+            color: var(--text-white);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+        }
+
+        .sidebar-show-btn {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(229, 9, 20, 0.9);
+            border: none;
+            color: white;
+            width: 45px;
+            height: 65px;
+            border-radius: 8px 0 0 8px;
+            cursor: pointer;
+            z-index: 24;
+        }
+
+        /* Mobile Nav */
+        .mobile-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg-card);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0;
+            z-index: 60;
+        }
+        @media(min-width: 768px) { .mobile-nav { display: none; } }
+
+        .mobile-nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 16px;
+            cursor: pointer;
+            color: var(--text-gray);
+            font-size: 0.75rem;
+        }
+        .mobile-nav-item.active { color: var(--red-primary); }
+
+        /* Loading & Toast */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            display: none;
+        }
+        .loading-overlay.show { display: flex; }
+        .loading-overlay .loader {
+            width: 60px;
+            height: 60px;
+            border-width: 5px;
+            margin-bottom: 20px;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: var(--bg-card);
+            color: var(--text-white);
+            padding: 14px 28px;
+            border-radius: 12px;
+            border-left: 4px solid var(--red-primary);
+            box-shadow: var(--shadow);
+            z-index: 200;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            opacity: 0;
+            font-weight: 500;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        .toast.error { border-left-color: #ff6b6b; }
+        .toast.success { border-left-color: #22c55e; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+
+        @media(max-width: 767px) {
+            .channel-sidebar { width: 260px; }
+            .player-title { max-width: 150px; }
+            .login-container { padding: 30px 20px; }
+            .channel-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- === LOGIN === -->
+    <div id="login-view" class="view active">
+        <div class="login-container">
+            <div class="logo">
+                <i class="fas fa-tv"></i>JAOUAD<span>TV</span>
+            </div>
+            <div class="input-group">
+                <label><i class="fas fa-key"></i> Mot de passe</label>
+                <input type="password" id="password-input" value="1072369964" placeholder="Entrez votre mot de passe">
+            </div>
+            <button class="btn" id="btn-connect" onclick="connectToServer()">
+                <i class="fas fa-plug"></i> Se connecter
+            </button>
+            <div class="loader" id="login-loader"></div>
+            <p class="error-msg" id="error-msg"></p>
+        </div>
+    </div>
+
+    <!-- === DASHBOARD (LIVE ONLY) === -->
+    <div id="dashboard-view" class="view">
+        <header class="app-header">
+            <div class="app-title">
+                <i class="fas fa-bolt"></i>
+                <span>JAOUADTV <small style="font-size:0.7em;color:var(--text-gray)">LIVE</small></span>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" onclick="toggleTheme()" title="Thème">
+                    <i class="fas fa-moon" id="theme-icon"></i>
+                </button>
+                <button class="icon-btn" onclick="refreshData()" title="Actualiser">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+                <button class="icon-btn" onclick="logout()" title="Déconnexion">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="search-container">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="search-input" placeholder="Rechercher une chaîne..." oninput="handleSearch(this.value)">
+            </div>
+        </div>
+
+        <div class="main-layout">
+            <aside class="sidebar">
+                <div class="sidebar-header">
+                    <i class="fas fa-list"></i> Catégories
+                </div>
+                <div class="category-list" id="category-list"></div>
+            </aside>
+
+            <main class="content-area">
+                <h2 class="section-title">
+                    <i class="fas fa-satellite-dish"></i> TV en direct <span style="font-size:0.7em;color:var(--text-gray)">HD/FHD/4K</span>
+                </h2>
+                <div class="channel-grid" id="content-grid"></div>
+            </main>
+        </div>
+
+        <nav class="mobile-nav">
+            <div class="mobile-nav-item active" onclick="switchSection('live', this)">
+                <i class="fas fa-satellite-dish"></i><span>Live</span>
+            </div>
+            <div class="mobile-nav-item" onclick="switchSection('favorites', this)">
+                <i class="fas fa-heart"></i><span>Favoris</span>
+            </div>
+        </nav>
+    </div>
+
+    <!-- === PLAYER HAUTE QUALITÉ === -->
+    <div id="player-view" class="view">
+        <div class="player-header">
+            <button class="player-back" onclick="closePlayer()">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <div class="player-title" id="player-channel-name">Nom de la chaîne</div>
+        </div>
+
+        <div class="quality-badge" id="quality-badge">HD</div>
+
+        <div class="video-wrapper">
+            <video id="video-player" class="video-js vjs-big-play-centered vjs-fluid" controls preload="auto" playsinline>
+                <p class="vjs-no-js">Activez JavaScript</p>
+            </video>
+        </div>
+
+        <button class="sidebar-show-btn" onclick="toggleSidebar()">
+            <i class="fas fa-list"></i>
+        </button>
+
+        <div class="channel-sidebar hidden" id="channel-sidebar">
+            <div class="sidebar-header-player">
+                <h3><i class="fas fa-satellite-dish"></i> Chaînes</h3>
+                <button class="sidebar-toggle" onclick="toggleSidebar()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="sidebar-channels" id="sidebar-channels-list"></div>
+        </div>
+
+        <div class="player-message" id="player-error">
+            <i class="fas fa-exclamation-triangle"></i>
+            <h3>Erreur de lecture</h3>
+            <p id="error-text">Le flux n'est pas disponible</p>
+            <button class="message-btn" onclick="retryStream()">
+                <i class="fas fa-redo"></i> Réessayer
+            </button>
+            <button class="message-btn secondary" onclick="closePlayer()">
+                <i class="fas fa-arrow-left"></i> Retour
+            </button>
+        </div>
+
+        <div class="player-message" id="player-info" style="border-color: #22c55e;">
+            <i class="fas fa-info-circle" style="color: #22c55e;"></i>
+            <h3>Information</h3>
+            <p id="info-text">Chargement...</p>
+            <button class="message-btn" onclick="closeMessage()">OK</button>
+        </div>
+    </div>
+
+    <!-- === LOADING === -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loader"></div>
+        <p>Chargement des chaînes...</p>
+    </div>
+
+    <!-- === TOAST === -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // === CONFIGURATION ===
+        const XTREAM_CONFIG = {
+            host: 'http://sharkiptv.vip:80',
+            username: '3033692995',
+            password: '1072369964'
+        };
+
+        // === VARIABLES (LIVE ONLY) ===
+        let liveStreams = [];
+        let liveCategories = [];
+        let favorites = JSON.parse(localStorage.getItem('jaouadtv_favorites') || '[]');
+        
+        let currentCategory = null;
+        let currentStream = null;
+        let currentStreamUrl = null;
+        let retryCount = 0;
+        const MAX_RETRY = 3;
+        
+        let player = null;
+        let sidebarTimer = null;
+
+        // === INITIALISATION ===
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            
+            if (localStorage.getItem('jaouadtv_connected')) {
+                document.getElementById('password-input').value = XTREAM_CONFIG.password;
+                setTimeout(connectToServer, 500);
+            }
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && document.getElementById('player-view').classList.contains('active')) {
+                    closePlayer();
+                }
+            });
+        });
+
+        // === THÈME ===
+        function initTheme() {
+            const savedTheme = localStorage.getItem('jaouadtv_theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeIcon(savedTheme);
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('jaouadtv_theme', newTheme);
+            updateThemeIcon(newTheme);
+            showToast(newTheme === 'dark' ? 'Mode sombre' : 'Mode clair', 'success');
+        }
+
+        function updateThemeIcon(theme) {
+            document.getElementById('theme-icon').className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+        }
+
+        // === CONNEXION ===
+        async function connectToServer() {
+            const password = document.getElementById('password-input').value.trim();
+            const btn = document.getElementById('btn-connect');
+            const loader = document.getElementById('login-loader');
+            const errorMsg = document.getElementById('error-msg');
+
+            if (!password) {
+                showError('Mot de passe requis');
+                return;
+            }
+
+            btn.disabled = true;
+            loader.style.display = 'block';
+            errorMsg.classList.remove('show');
+
+            try {
+                const authUrl = `${XTREAM_CONFIG.host}/player_api.php?username=${XTREAM_CONFIG.username}&password=${password}`;
+                const response = await fetch(authUrl);
+                
+                if (!response.ok) throw new Error(`Erreur HTTP: ${response.status}`);
+                
+                const data = await response.json();
+                if (!data.user_info || data.user_info.auth !== 1) {
+                    throw new Error('Authentification échouée');
+                }
+
+                XTREAM_CONFIG.password = password;
+                showLoading(true);
+                
+                await loadLiveStreams();
+                
+                showLoading(false);
+                localStorage.setItem('jaouadtv_connected', 'true');
+                showToast('Connexion réussie !', 'success');
+                
+                setTimeout(() => {
+                    showView('dashboard-view');
+                    renderLiveCategories();
+                    renderContent(liveStreams);
+                    updateCount();
+                }, 300);
+
+            } catch (err) {
+                console.error('[CONNEXION]', err);
+                showError(err.message || 'Erreur de connexion');
+                showToast('Échec de connexion', 'error');
+            } finally {
+                btn.disabled = false;
+                loader.style.display = 'none';
+            }
+        }
+
+        // === CHARGEMENT LIVE STREAMS ===
+        async function loadLiveStreams() {
+            try {
+                const catUrl = `${XTREAM_CONFIG.host}/player_api.php?username=${XTREAM_CONFIG.username}&password=${XTREAM_CONFIG.password}&action=get_live_categories`;
+                liveCategories = await (await fetch(catUrl)).json();
+
+                const streamsUrl = `${XTREAM_CONFIG.host}/player_api.php?username=${XTREAM_CONFIG.username}&password=${XTREAM_CONFIG.password}&action=get_live_streams`;
+                liveStreams = await (await fetch(streamsUrl)).json();
+                
+                console.log(`[LIVE] ${liveStreams.length} chaînes chargées`);
+            } catch (e) { 
+                console.error('[LIVE]', e); 
+                liveStreams = []; 
+            }
+        }
+
+        // === NAVIGATION ===
+        function showView(viewId) {
+            document.querySelectorAll('.view').forEach(v => { v.classList.remove('active'); v.style.display = 'none'; });
+            const view = document.getElementById(viewId);
+            view.classList.add('active');
+            view.style.display = 'flex';
+        }
+
+        function switchSection(section, element) {
+            document.querySelectorAll('.mobile-nav-item').forEach(el => el.classList.remove('active'));
+            if (element) element.classList.add('active');
+
+            if (section === 'favorites') renderContent(favorites);
+            else { renderLiveCategories(); renderContent(liveStreams); }
+        }
+
+        function renderLiveCategories() {
+            const list = document.getElementById('category-list');
+            list.innerHTML = '';
+            
+            const allItem = document.createElement('div');
+            allItem.className = 'category-item' + (!currentCategory ? ' active' : '');
+            allItem.innerHTML = `<span><i class="fas fa-th-large"></i> Toutes</span>`;
+            allItem.onclick = () => {
+                currentCategory = null;
+                document.querySelectorAll('.category-item').forEach(el => el.classList.remove('active'));
+                allItem.classList.add('active');
+                filterByCategory(null);
+            };
+            list.appendChild(allItem);
+
+            liveCategories.forEach(cat => {
+                const item = document.createElement('div');
+                item.className = 'category-item';
+                item.innerHTML = `<span><i class="fas fa-folder"></i> ${cat.category_name}</span>`;
+                item.onclick = () => {
+                    currentCategory = cat.category_id;
+                    document.querySelectorAll('.category-item').forEach(el => el.classList.remove('active'));
+                    item.classList.add('active');
+                    filterByCategory(cat.category_id);
+                };
+                list.appendChild(item);
+            });
+        }
+
+        function filterByCategory(categoryId) {
+            const data = categoryId ? liveStreams.filter(s => s.category_id == categoryId) : [...liveStreams];
+            renderContent(data);
+        }
+
+        // === RENDU CONTENU ===
+        function renderContent(items, searchTerm = '') {
+            const grid = document.getElementById('content-grid');
+            grid.innerHTML = '';
+
+            let filtered = items;
+            if (searchTerm) {
+                const q = searchTerm.toLowerCase();
+                filtered = items.filter(item => (item.name || '').toLowerCase().includes(q));
+            }
+            if (document.querySelector('.mobile-nav-item:last-child.active')) filtered = favorites;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="empty-state" style="grid-column: 1/-1"><i class="fas fa-inbox"></i><p>Aucune chaîne trouvée</p></div>`;
+                return;
+            }
+
+            const toRender = filtered.slice(0, 150);
+            const fragment = document.createDocumentFragment();
+            
+            toRender.forEach(item => {
+                const isFav = favorites.some(f => f.stream_id === item.stream_id);
+                const card = document.createElement('div');
+                card.className = 'channel-card';
+                
+                const logo = item.stream_icon || '';
+                const name = item.name || 'Sans titre';
+                
+                card.innerHTML = `
+                    <div class="channel-logo">
+                        ${logo ? `<img src="${logo}" alt="${name}" loading="lazy" onerror="this.parentElement.innerHTML='<i class=\\'fas fa-tv\\'></i>'">` : '<i class="fas fa-tv"></i>'}
+                    </div>
+                    <div class="channel-name" title="${name}">${name}</div>
+                    ${isFav ? '<div style="color:var(--red-primary);font-size:0.8rem;margin-top:4px"><i class="fas fa-heart"></i></div>' : ''}
+                `;
+                card.onclick = () => playContent(item);
+                fragment.appendChild(card);
+            });
+            grid.appendChild(fragment);
+
+            if (filtered.length > 150) {
+                const more = document.createElement('p');
+                more.style.cssText = 'grid-column:1/-1;text-align:center;color:var(--text-dim);font-size:0.85rem;padding:10px';
+                more.innerHTML = `+ ${filtered.length - 150} chaînes (utilisez la recherche)`;
+                grid.appendChild(more);
+            }
+        }
+
+        function handleSearch(query) {
+            renderContent(currentCategory ? liveStreams.filter(s => s.category_id == currentCategory) : liveStreams, query);
+        }
+
+        function updateCount() {
+            const badge = document.querySelector('.nav-badge');
+            if (badge) badge.textContent = liveStreams.length;
+        }
+
+        // === LECTEUR HAUTE QUALITÉ ===
+        function playContent(item) {
+            currentStream = item;
+            document.getElementById('player-channel-name').textContent = item.name || 'Lecture';
+            showView('player-view');
+            retryCount = 0;
+            enableLandscapeMode();
+            loadSidebarChannels();
+            loadStream(item);
+        }
+
+        // ✅ CONFIGURATION HAUTE QUALITÉ
+        function loadStream(item) {
+            closeMessage();
+            
+            const streamUrl = `${XTREAM_CONFIG.host}/live/${XTREAM_CONFIG.username}/${XTREAM_CONFIG.password}/${item.stream_id}.m3u8`;
+            currentStreamUrl = streamUrl;
+            console.log(`[PLAY HQ] ${streamUrl}`);
+
+            if (!player) {
+                player = videojs('video-player', {
+                    fluid: true,
+                    responsive: true,
+                    autoplay: true,
+                    controls: true,
+                    preload: 'auto',
+                    playbackRates: [0.5, 1, 1.5, 2],
+                    html5: {
+                        vhs: {
+                            overrideNative: true,
+                            enableLowInitialPlaylist: false,
+                            smoothQualityChange: true,
+                            cacheEncryptionKeys: true,
+                            // ✅ QUALITÉ MAXIMALE
+                            maxBufferLength: 60,
+                            maxMaxBufferLength: 600,
+                            maxBufferSize: 120 * 1000 * 1000, // 120 MB
+                            maxBufferHole: 0.5,
+                            highBufferWatchdogPeriod: 3,
+                            nudgeOffset: 0.1,
+                            nudgeMaxRetry: 5,
+                            liveSyncDurationCount: 3,
+                            liveMaxLatencyDurationCount: Infinity,
+                            targetDuration: 5,
+                            maxSegmentDuration: 10
+                        }
+                    }
+                });
+
+                player.on('error', handlePlayerError);
+                player.on('waiting', () => showLoadingSpinner(true));
+                player.on('playing', () => {
+                    showLoadingSpinner(false);
+                    showQualityBadge();
+                });
+                player.on('ended', () => closePlayer());
+            }
+
+            try {
+                player.src({
+                    type: 'application/x-mpegURL',
+                    src: streamUrl
+                });
+
+                const playPromise = player.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch(error => {
+                        console.warn('[AUTOPLAY]', error);
+                        showMessage('info', 'Cliquez sur play');
+                    });
+                }
+            } catch (err) {
+                console.error('[PLAY ERROR]', err);
+                handlePlayerError(err);
+            }
+        }
+
+        function showQualityBadge() {
+            const badge = document.getElementById('quality-badge');
+            if (player && player.tech_.vhs) {
+                const quality = player.tech_.vhs.selectPlaylist();
+                const height = quality ? quality.attributes.RESOLUTION.height : 'HD';
+                badge.textContent = height >= 2160 ? '4K' : height >= 1080 ? 'FHD' : height >= 720 ? 'HD' : 'SD';
+                badge.classList.add('show');
+            }
+        }
+
+        function handlePlayerError(error) {
+            console.error('[PLAYER ERROR]', error);
+            retryCount++;
+
+            if (retryCount < MAX_RETRY) {
+                showMessage('info', `Reconnexion (${retryCount}/${MAX_RETRY})...`);
+                setTimeout(() => {
+                    if (player && currentStreamUrl) {
+                        player.src({ type: 'application/x-mpegURL', src: currentStreamUrl });
+                        player.play().catch(() => {});
+                    }
+                }, 2000 * retryCount);
+            } else {
+                showError('Flux indisponible');
+            }
+        }
+
+        function retryStream() {
+            retryCount = 0;
+            closeMessage();
+            if (currentStream && currentStreamUrl) {
+                loadStream(currentStream);
+            }
+        }
+
+        function showLoadingSpinner(show) {
+            const spinner = document.querySelector('.vjs-loading-spinner');
+            if (spinner) spinner.style.display = show ? 'block' : 'none';
+        }
+
+        function showMessage(type, text) {
+            const errorDiv = document.getElementById('player-error');
+            const infoDiv = document.getElementById('player-info');
+            
+            errorDiv.classList.remove('show');
+            infoDiv.classList.remove('show');
+
+            if (type === 'error') {
+                document.getElementById('error-text').textContent = text;
+                errorDiv.classList.add('show');
+            } else {
+                document.getElementById('info-text').textContent = text;
+                infoDiv.classList.add('show');
+            }
+        }
+
+        function closeMessage() {
+            document.getElementById('player-error').classList.remove('show');
+            document.getElementById('player-info').classList.remove('show');
+        }
+
+        function showError(msg) {
+            showMessage('error', msg);
+        }
+
+        function resetPlayer() {
+            if (player) {
+                player.pause();
+                player.src('');
+                player.reset();
+            }
+            retryCount = 0;
+            closeMessage();
+            document.getElementById('quality-badge').classList.remove('show');
+        }
+
+        function enableLandscapeMode() {
+            const playerView = document.getElementById('player-view');
+            playerView.classList.add('landscape-mode');
+            
+            if (screen.orientation && screen.orientation.lock) {
+                screen.orientation.lock('landscape').catch(() => {});
+            }
+        }
+
+        function disableLandscapeMode() {
+            const playerView = document.getElementById('player-view');
+            playerView.classList.remove('landscape-mode');
+            
+            if (screen.orientation && screen.orientation.unlock) {
+                screen.orientation.unlock();
+            }
+            if (document.fullscreenElement) {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        function closePlayer() {
+            resetPlayer();
+            disableLandscapeMode();
+            showView('dashboard-view');
+        }
+
+        // === CONTRÔLES ===
+        function togglePlay() {
+            if (!player) return;
+            player.paused() ? player.play() : player.pause();
+        }
+
+        function toggleFavorite() {
+            if (!currentStream) return;
+            const id = currentStream.stream_id;
+            const index = favorites.findIndex(f => f.stream_id === id);
+            
+            if (index === -1) {
+                favorites.push(currentStream);
+                showToast('Ajouté aux favoris', 'success');
+            } else {
+                favorites.splice(index, 1);
+                showToast('Retiré des favoris', 'success');
+            }
+            localStorage.setItem('jaouadtv_favorites', JSON.stringify(favorites));
+        }
+
+        function toggleFullScreen() {
+            if (!player) return;
+            player.isFullscreen() ? player.exitFullscreen() : player.requestFullscreen();
+        }
+
+        // === BARRE LATÉRALE ===
+        function toggleSidebar() {
+            const sidebar = document.getElementById('channel-sidebar');
+            const btn = document.querySelector('.sidebar-show-btn');
+            
+            if (sidebar.classList.contains('hidden')) {
+                sidebar.classList.remove('hidden');
+                sidebar.classList.add('visible');
+                btn.style.display = 'none';
+                resetSidebarTimer();
+            } else {
+                sidebar.classList.remove('visible');
+                sidebar.classList.add('hidden');
+                btn.style.display = 'flex';
+                clearTimeout(sidebarTimer);
+            }
+        }
+
+        function resetSidebarTimer() {
+            clearTimeout(sidebarTimer);
+            sidebarTimer = setTimeout(() => {
+                const sidebar = document.getElementById('channel-sidebar');
+                if (sidebar && sidebar.classList.contains('visible')) {
+                    toggleSidebar();
+                }
+            }, 3000);
+        }
+
+        function loadSidebarChannels() {
+            const list = document.getElementById('sidebar-channels-list');
+            list.innerHTML = '';
+            
+            const channels = currentCategory ? liveStreams.filter(s => s.category_id == currentCategory) : liveStreams;
+            
+            channels.slice(0, 50).forEach(ch => {
+                const item = document.createElement('div');
+                item.className = 'sidebar-channel-item';
+                if (currentStream && ch.stream_id === currentStream.stream_id) {
+                    item.classList.add('active');
+                }
+                
+                const logo = ch.stream_icon || '';
+                const name = ch.name || 'Sans titre';
+                
+                item.innerHTML = `
+                    <div class="sidebar-channel-logo">
+                        ${logo ? `<img src="${logo}" style="width:100%;height:100%;object-fit:contain">` : '<i class="fas fa-tv" style="color:#666"></i>'}
+                    </div>
+                    <div class="sidebar-channel-name">${name}</div>
+                `;
+                item.onclick = () => { playContent(ch); resetSidebarTimer(); };
+                list.appendChild(item);
+            });
+        }
+
+        // === UTILITAIRES ===
+        function showLoading(show) { document.getElementById('loading-overlay').classList.toggle('show', show); }
+        function showError(msg) { const el = document.getElementById('error-msg'); el.textContent = msg; el.classList.add('show'); }
+        
+        function showToast(msg, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.className = `toast ${type} show`;
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function refreshData() {
+            showToast('Actualisation...');
+            showLoading(true);
+            loadLiveStreams().then(() => {
+                showLoading(false);
+                renderLiveCategories();
+                renderContent(currentCategory ? liveStreams.filter(s => s.category_id == currentCategory) : liveStreams);
+                updateCount();
+                showToast('Actualisé', 'success');
+            }).catch(() => {
+                showLoading(false);
+                showToast('Erreur', 'error');
+            });
+        }
+
+        function logout() {
+            localStorage.removeItem('jaouadtv_connected');
+            resetPlayer();
+            disableLandscapeMode();
+            showView('login-view');
+            showToast('Déconnecté');
+        }
+
+        document.addEventListener('mousemove', () => {
+            const sidebar = document.getElementById('channel-sidebar');
+            if (sidebar && sidebar.classList.contains('visible')) {
+                resetSidebarTimer();
+            }
+        });
+    </script>
+</body>
+</html>
